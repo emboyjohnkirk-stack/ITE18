@@ -1,0 +1,1057 @@
+Create a complete Peer-to-Peer Tutoring & Skill Sharing System for a campus community with the following exact specifications:
+
+═══════════════════════════════════════════════════════════════════════════
+
+🎯 PROJECT OVERVIEW
+═══════════════════════════════════════════════════════════════════════════
+
+A fully functional web-based platform connecting students and staff for tutoring and skill sharing with:
+- Unified student/tutor dashboards with role switching
+- Complete persistent state management using localStorage
+- Comprehensive mock data for realistic testing
+- Service management, booking flow, and earnings tracking
+- Emerald/green color scheme throughout
+- Philippine Peso (₱) currency format everywhere
+- Professional background images with proper text readability
+
+═══════════════════════════════════════════════════════════════════════════
+
+💻 TECHNICAL STACK
+═══════════════════════════════════════════════════════════════════════════
+
+- React 18+ with TypeScript
+- Tailwind CSS v4.0 (no config file needed)
+- lucide-react for icons
+- sonner@2.0.3 for toast notifications
+- Unsplash API for background images
+- localStorage for state persistence
+- No external routing library (use React state)
+
+═══════════════════════════════════════════════════════════════════════════
+
+🎨 DESIGN SYSTEM
+═══════════════════════════════════════════════════════════════════════════
+
+COLOR SCHEME:
+- Primary: Emerald/green (bg-emerald-600, bg-emerald-700 hover)
+- Accents: bg-emerald-50, bg-emerald-100, text-emerald-600
+- Borders: border-emerald-200
+- Focus rings: ring-emerald-500
+- Cards: White with shadow-md, shadow-lg on hover
+- Text: Standard gray scale
+
+CURRENCY FORMAT:
+- ALL prices must use ₱ (Philippine Peso)
+- Format: ₱500, ₱1,200/hour
+- NEVER use $ or USD
+
+BACKGROUNDS:
+- Landing page: Library/books study environment (darker overlay ~50%)
+- Student dashboard: Campus/university students (light overlay ~90%)
+- Tutor dashboard: Teacher/classroom (light overlay ~90%)
+
+TYPOGRAPHY:
+- Use Tailwind v4 default typography
+- No custom font-size, font-weight, or line-height unless needed
+
+═══════════════════════════════════════════════════════════════════════════
+
+📁 FILE STRUCTURE
+═══════════════════════════════════════════════════════════════════════════
+
+/App.tsx                           # Main app with authentication state
+/context/AppContext.tsx            # Global state management
+/lib/mockData.ts                   # All mock data (users, services, sessions)
+/lib/utils.ts                      # Utility functions (cn, formatters)
+/styles/globals.css                # Global Tailwind styles
+/components/
+  LoginPage.tsx                    # Landing + authentication
+  StudentDashboard.tsx             # Main dashboard container
+  DashboardHome.tsx                # Student home view
+  TutorDashboardHome.tsx           # Tutor home view
+  FindTutors.tsx                   # Browse services
+  MySessions.tsx                   # Student sessions
+  TutorSessions.tsx                # Tutor sessions
+  MyServices.tsx                   # Tutor service management
+  Earnings.tsx                     # Tutor earnings
+  MyProfile.tsx                    # Profile settings
+  BookingModal.tsx                 # Service booking
+  CreateServiceModal.tsx           # Create/edit services
+  FeedbackModal.tsx                # Rate sessions
+  Notifications.tsx                # Notifications
+  PaymentHistory.tsx               # Payment records
+  AdminDashboard.tsx               # Admin interface
+  AdminOverview.tsx                # Admin stats
+  AdminUsers.tsx                   # User management
+  AdminSessions.tsx                # Session management
+  AdminReports.tsx                 # Reports
+  /ui/                             # Shadcn UI components
+    (all shadcn components)
+  /figma/
+    ImageWithFallback.tsx          # Image component
+
+═══════════════════════════════════════════════════════════════════════════
+
+🗂️ DATA STRUCTURES (TypeScript Interfaces)
+═══════════════════════════════════════════════════════════════════════════
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  role: 'student' | 'staff' | 'admin';
+  avatar?: string;
+  bio?: string;
+  phone?: string;
+}
+
+export interface Service {
+  id: string;
+  tutorId: string;
+  serviceName: string;
+  subject: string;
+  description: string;
+  rate: number; // per hour in ₱
+  availability: string;
+  status: 'active' | 'inactive' | 'draft';
+  tags: string[];
+  duration: number; // minutes
+  whatYoullLearn?: string[];
+  requirements?: string[];
+  averageRating?: number;
+  totalBookings?: number;
+}
+
+export interface Session {
+  id: string;
+  tutorId: string;
+  studentId: string;
+  serviceId: string;
+  dateTime: string;
+  startTime?: string;
+  endTime?: string;
+  duration: number;
+  status: 'scheduled' | 'completed' | 'cancelled' | 'pending';
+  location?: string;
+  notes?: string;
+  cancelledBy?: 'student' | 'tutor' | 'system';
+  cancellationReason?: string;
+  paymentId?: string;
+}
+
+export interface Payment {
+  id: string;
+  sessionId: string;
+  amount: number; // in ₱
+  paymentMethod: 'card' | 'paypal' | 'bank_transfer';
+  paymentStatus: 'pending' | 'completed' | 'failed' | 'refunded';
+  transactionId?: string;
+  refundReason?: string;
+  refundedAt?: string;
+  createdAt: string;
+}
+
+export interface Feedback {
+  id: string;
+  sessionId: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export interface Notification {
+  id: string;
+  userId: string;
+  type: 'session' | 'payment' | 'feedback' | 'system';
+  title: string;
+  message: string;
+  date: string;
+  read: boolean;
+  actionUrl?: string;
+}
+
+═══════════════════════════════════════════════════════════════════════════
+
+🎯 CORE FEATURES & FUNCTIONALITIES
+═══════════════════════════════════════════════════════════════════════════
+
+1. LANDING PAGE (LoginPage.tsx)
+───────────────────────────────────────────────────────────────────────────
+
+DESIGN:
+- Full-screen hero with library/books background from Unsplash
+- Dark overlay (~50% opacity) for text readability
+- Centered content with emerald gradient heading
+- Two CTAs: "Get Started as Student" and "Join as Tutor"
+
+FEATURES SECTION (6 cards in 3-column grid):
+1. Expert Tutors - Connect with knowledgeable peers (BookOpen icon)
+2. Flexible Scheduling - Book at your convenience (Calendar icon)
+3. Affordable Rates - Student-friendly prices in ₱ (Banknote icon)
+4. Verified Profiles - Verified campus members (Shield icon)
+5. Instant Messaging - Direct communication (MessageSquare icon)
+6. Track Progress - Monitor learning journey (TrendingUp icon)
+
+AUTHENTICATION:
+- Login modal: Email, password, "Remember me", emerald button
+- Register modal: Name, email, password, confirm password, role selector
+- Mock auth: Any email/password works, stores in localStorage
+- Redirect to appropriate dashboard based on role
+
+DEFAULT CREDENTIALS FOR TESTING:
+- Student: john.martinez@university.edu / password123
+- Tutor: sarah.chen@university.edu / password123
+- Admin: admin@university.edu / password123
+
+───────────────────────────────────────────────────────────────────────────
+
+2. STUDENT DASHBOARD (DashboardHome.tsx)
+───────────────────────────────────────────────────────────────────────────
+
+DESIGN:
+- Background: Subtle campus/students image with 90% white overlay
+- Welcome header with name
+- Quick action buttons: "Browse Services", "My Sessions"
+
+STATS CARDS (4 cards):
+1. Upcoming Sessions (count from bookings)
+2. Completed Sessions (count from bookings)
+3. Favorite Tutors (count)
+4. Hours Learned (total from completed sessions)
+
+QUICK ACTIONS (2x2 grid):
+1. Browse Services (Search icon) → Navigate to FindTutors
+2. My Sessions (Calendar icon) → Navigate to MySessions
+3. Messages (MessageSquare icon) → Placeholder
+4. Profile Settings (Settings icon) → Navigate to MyProfile
+
+UPCOMING SESSIONS PREVIEW:
+- Show next 3 upcoming sessions
+- Display: Service name, tutor with avatar, date/time, status badge
+- "View All Sessions" button → Navigate to MySessions
+
+RECOMMENDED SERVICES:
+- Show 3 services with high ratings
+- Display: Image, title, tutor, rating stars, price (₱)
+- "Book Now" → Open BookingModal
+
+───────────────────────────────────────────────────────────────────────────
+
+3. TUTOR DASHBOARD (TutorDashboardHome.tsx)
+───────────────────────────────────────────────────────────────────────────
+
+DESIGN:
+- Background: Subtle teaching/classroom image with 90% white overlay
+- Welcome header with name
+- Quick action buttons: "Create Service", "My Services"
+
+STATS CARDS (4 cards):
+1. Active Services (count from services)
+2. Total Students (unique students from sessions)
+3. This Month Earnings (₱ from completed sessions)
+4. Average Rating (from feedback)
+
+QUICK ACTIONS (2x2 grid):
+1. Create Service (Plus icon) → Open CreateServiceModal
+2. My Services (BookOpen icon) → Navigate to MyServices
+3. View Earnings (Banknote icon) → Navigate to Earnings
+4. Profile Settings (Settings icon) → Navigate to MyProfile
+
+RECENT BOOKINGS:
+- Show last 5 bookings
+- Display: Student avatar/name, service, date/time, status, earnings (₱)
+- Status badges with colors
+
+PERFORMANCE OVERVIEW:
+- Monthly earnings chart (placeholder or simple bar chart)
+- Total earnings, sessions completed, average rating
+
+───────────────────────────────────────────────────────────────────────────
+
+4. BROWSE SERVICES (FindTutors.tsx)
+───────────────────────────────────────────────────────────────────────────
+
+HEADER:
+- "Browse Tutoring Services" title
+- Search bar (real-time search)
+- Category filter dropdown
+- Price range filter: ₱0-500, ₱500-1000, ₱1000+
+- Rating filter: All, 4+ stars, 3+ stars
+- Sort: Price Low/High, Rating, Newest
+
+SERVICE GRID (responsive):
+- 3 columns desktop, 2 tablet, 1 mobile
+- Each card shows:
+  * Service image (category placeholder)
+  * Category badge
+  * Service title
+  * Tutor name with small avatar
+  * Rating stars + review count
+  * Price per hour (₱)
+  * Description preview (2 lines)
+  * "View Details" button (emerald)
+
+FUNCTIONALITY:
+- Real-time search by title/description
+- Multi-filter combination
+- Dynamic grid update without reload
+- Click card → Open BookingModal with service details
+
+───────────────────────────────────────────────────────────────────────────
+
+5. BOOKING MODAL (BookingModal.tsx)
+───────────────────────────────────────────────────────────────────────────
+
+MODAL LAYOUT (full-screen or large centered):
+- Back/Close button
+- Service header with image, title, category badge
+- Rating and review count
+- Price (₱) prominently displayed
+
+TABS:
+1. Overview: Description, what you'll learn, requirements
+2. About Tutor: Avatar, name, bio, stats (students taught, rating, member since)
+3. Reviews: List of feedback with ratings, names, dates, comments
+
+BOOKING SECTION:
+- Date picker (future dates only, calendar UI)
+- Duration selector (30min, 1hr, 1.5hr, 2hr)
+- Time slot selector (Morning 8-12, Afternoon 12-5, Evening 5-9)
+- Total price calculation: duration × rate (₱)
+- Large "Book Session" button (emerald)
+
+VALIDATION:
+- All fields required before booking
+- Show error messages for missing selections
+- Prevent double booking
+
+BOOKING SUCCESS:
+- Show success toast notification
+- Display confirmation with details
+- Offer "View My Sessions" button
+- Button navigates directly to MySessions page
+- New booking appears in "Upcoming" tab
+
+PERSISTENCE:
+- Create Session object
+- Create Payment object
+- Add to localStorage 'sessions' and 'payments'
+- Update service totalBookings
+
+───────────────────────────────────────────────────────────────────────────
+
+6. MY SESSIONS (MySessions.tsx)
+───────────────────────────────────────────────────────────────────────────
+
+HEADER:
+- "My Sessions" title with count
+- Tabs: Upcoming, Completed, Cancelled
+
+SESSION CARD (for each session):
+- Service image and title
+- Tutor name with avatar
+- Date and time
+- Duration (e.g., "1 hour")
+- Total price (₱)
+- Status badge
+- Session details/notes
+
+UPCOMING TAB:
+- Show future sessions sorted by date
+- Countdown timer ("3 days from now")
+- "Join Session" button (placeholder)
+- NO CANCEL BUTTON (requirement)
+- Green/emerald status badges
+
+COMPLETED TAB:
+- Show past sessions
+- "Leave Review" button if not reviewed
+- Display existing review if submitted
+- Gray/muted styling
+
+CANCELLED TAB:
+- Show cancelled sessions
+- Cancellation reason displayed
+- Red/muted status badges
+
+EMPTY STATES:
+- Friendly message when no sessions
+- "Browse Services" button to discover tutors
+
+───────────────────────────────────────────────────────────────────────────
+
+7. TUTOR SESSIONS (TutorSessions.tsx)
+───────────────────────────────────────────────────────────────────────────
+
+Similar to MySessions but from tutor perspective:
+- Show all bookings for tutor's services
+- Student information instead of tutor
+- Ability to mark sessions as completed
+- View student contact info
+- Same tabs: Upcoming, Completed, Cancelled
+
+───────────────────────────────────────────────────────────────────────────
+
+8. MY SERVICES (MyServices.tsx)
+───────────────────────────────────────────────────────────────────────────
+
+HEADER:
+- "My Services" title with count
+- "Create New Service" button (emerald)
+
+SERVICE CARDS (grid layout):
+Each card shows:
+- Service image (placeholder)
+- Title and subject
+- Category badge
+- Price per hour (₱)
+- Status badge (Active/Inactive/Draft)
+- Number of bookings
+- Total earnings (₱)
+- Average rating (stars)
+- Action buttons:
+  * Edit (pencil icon) → Open CreateServiceModal with data
+  * Toggle Active/Inactive (toggle icon)
+  * Delete (trash icon) with confirmation dialog
+
+SERVICE STATISTICS:
+- Total bookings across all services
+- Total earnings (₱)
+- Average session duration
+- Top performing service
+
+EDIT FUNCTIONALITY:
+- Click edit → Open CreateServiceModal
+- Pre-populate all fields with existing data
+- Save updates to localStorage
+- Show success toast
+
+DELETE FUNCTIONALITY:
+- Confirmation dialog before delete
+- Remove from localStorage
+- Show success toast
+- Remove from grid immediately
+
+───────────────────────────────────────────────────────────────────────────
+
+9. CREATE SERVICE MODAL (CreateServiceModal.tsx)
+───────────────────────────────────────────────────────────────────────────
+
+FORM FIELDS:
+1. Service Title (text input, required)
+2. Subject/Category (dropdown, required)
+   - Categories: Academic, Language, Technology, Arts, Music, Sports, 
+     Professional Skills, Science, Mathematics, Writing, Programming, Other
+3. Description (textarea, required, rich text optional)
+4. What You'll Learn (add multiple bullet points)
+5. Requirements (add multiple items)
+6. Rate per Hour (₱) (number input, min 0, required)
+7. Default Duration (30min, 1hr, 1.5hr, 2hr - radio buttons)
+8. Availability Description (text, e.g., "Weekdays after 3PM")
+9. Tags (add multiple, e.g., "beginner-friendly", "hands-on")
+10. Status (radio: Active, Inactive, Draft)
+
+VALIDATION:
+- All required fields must be filled
+- Rate must be positive number
+- At least one duration selected
+- Description minimum 50 characters
+
+ACTIONS:
+- "Save as Draft" button (gray)
+- "Publish Service" button (emerald)
+- "Cancel" button
+
+CREATE FLOW:
+- Validate all fields
+- Generate unique ID
+- Create Service object
+- Add to localStorage 'services'
+- Show success toast
+- Navigate to MyServices
+- Service appears immediately
+
+EDIT FLOW:
+- Same form but pre-populated
+- "Update Service" button instead
+- Update existing service in localStorage
+- Show success toast
+
+───────────────────────────────────────────────────────────────────────────
+
+10. EARNINGS (Earnings.tsx)
+───────────────────────────────────────────────────────────────────────────
+
+SUMMARY CARDS (4 cards):
+1. Total Earnings (₱) - All-time
+2. This Month (₱) - Current month
+3. Pending (₱) - From pending sessions
+4. Available to Withdraw (₱) - From completed sessions
+
+FILTERS:
+- Time period: This Month, Last Month, Last 3 Months, All Time
+- Service filter: All Services or specific service
+
+EARNINGS TABLE:
+Columns: Date, Service, Student, Duration, Amount (₱), Status
+- Sortable columns
+- Pagination if needed
+- Color-coded status (Completed: green, Pending: yellow)
+
+CHARTS (optional but nice):
+- Line chart: Monthly earnings trend
+- Pie chart: Earnings by service category
+- Bar chart: Top performing services
+
+WITHDRAWAL SECTION:
+- Display available balance (₱)
+- "Withdraw Earnings" button (placeholder)
+- Transaction history table
+
+CALCULATIONS:
+- Sum all completed session payments
+- Group by month/service
+- Calculate totals dynamically
+
+───────────────────────────────────────────────────────────────────────────
+
+11. PROFILE SETTINGS (MyProfile.tsx)
+───────────────────────────────────────────────────────────────────────────
+
+DESIGN:
+- Modern emerald-themed header with gradient
+- Sidebar navigation with tabs
+- Main content area
+
+TABS:
+1. Personal Information
+2. Account Settings
+3. Notification Preferences
+4. Privacy & Security
+5. Payment Methods (tutors only)
+
+PERSONAL INFORMATION TAB:
+- Profile picture upload (large circular avatar)
+- Full Name (editable text input)
+- Email (display only, disabled)
+- Phone Number (editable)
+- Bio/About (textarea, rich text optional)
+- Location (text input)
+- Languages (multi-select or text)
+
+FOR TUTORS ONLY (additional fields):
+- Expertise/Specialization (multi-select)
+- Years of Experience (number input)
+- Education Background (textarea)
+- Certifications (add multiple)
+- Hourly Rate Range (₱ min-max)
+
+SAVE BUTTON:
+- "Save Changes" button (emerald)
+- Validates required fields
+- Updates localStorage 'currentUser'
+- Shows success toast
+- Updates reflected immediately across app
+
+ACCOUNT SETTINGS TAB:
+- Change password section
+- Email preferences
+- Account type display (Student/Staff)
+- Delete account button (red, with confirmation)
+
+NOTIFICATION PREFERENCES TAB:
+- Toggle switches for:
+  * Email notifications
+  * Booking confirmations
+  * Session reminders
+  * New message alerts
+  * Marketing emails
+  * Weekly summary
+- Save preferences to localStorage
+
+PRIVACY & SECURITY TAB:
+- Profile visibility settings
+- Two-factor authentication toggle (placeholder)
+- Login history (last 5 logins)
+- Connected devices
+
+PAYMENT METHODS TAB (Tutors):
+- Add payment method (GCash, Bank Transfer, PayPal)
+- Default payment method selection
+- Withdrawal preferences
+
+───────────────────────────────────────────────────────────────────────────
+
+12. NOTIFICATIONS (Notifications.tsx)
+───────────────────────────────────────────────────────────────────────────
+
+LAYOUT:
+- List of notifications sorted by date (newest first)
+- Mark as read/unread
+- Delete notification
+- Unread count badge
+
+NOTIFICATION TYPES:
+1. Session: New booking, session reminder, cancellation
+2. Payment: Payment received, withdrawal processed
+3. Feedback: New review received
+4. System: Account updates, maintenance
+
+NOTIFICATION CARD:
+- Icon based on type (color-coded)
+- Title and message
+- Timestamp ("2 hours ago")
+- Read/unread indicator
+- Action button if applicable
+
+ACTIONS:
+- Mark all as read
+- Clear all notifications
+- Click notification → Navigate to related page
+
+───────────────────────────────────────────────────────────────────────────
+
+13. ADMIN DASHBOARD (AdminDashboard.tsx)
+───────────────────────────────────────────────────────────────────────────
+
+Sidebar navigation with:
+- Overview (stats and charts)
+- User Management (view/edit/delete users)
+- Session Management (view all sessions)
+- Reports (revenue, usage statistics)
+
+OVERVIEW TAB (AdminOverview.tsx):
+- Total users, students, tutors
+- Total sessions, revenue (₱)
+- Recent activity feed
+- Growth charts
+
+USER MANAGEMENT TAB (AdminUsers.tsx):
+- Table with all users
+- Filter by role
+- Search by name/email
+- Edit user details
+- Deactivate/activate accounts
+
+SESSION MANAGEMENT TAB (AdminSessions.tsx):
+- Table with all sessions
+- Filter by status/date
+- View session details
+- Manual status changes
+
+REPORTS TAB (AdminReports.tsx):
+- Revenue reports (daily, weekly, monthly)
+- User activity statistics
+- Popular services
+- Export data options
+
+═══════════════════════════════════════════════════════════════════════════
+
+🔄 STATE MANAGEMENT & PERSISTENCE
+═════════��═════════════════════════════════════════════════════════════════
+
+LOCALSTORAGE KEYS:
+- 'currentUser': Currently logged-in user object
+- 'users': Array of all users
+- 'services': Array of all services
+- 'sessions': Array of all session bookings
+- 'payments': Array of all payment records
+- 'feedbacks': Array of all reviews/ratings
+- 'notifications': Array of notifications per user
+- 'userPreferences': User settings (notifications, privacy)
+
+PERSISTENCE RULES:
+✓ Every state change MUST immediately save to localStorage
+✓ On booking creation → Add to sessions AND payments
+✓ On service creation → Add to services
+✓ On profile update → Update currentUser AND users array
+✓ On page load → Read from localStorage and initialize state
+✓ If localStorage is empty → Populate with comprehensive mock data
+
+INITIAL MOCK DATA (lib/mockData.ts):
+
+USERS (at least 10):
+- 3-4 students
+- 5-6 staff/tutors
+- 1 admin
+- Each with: id, name, email, password, role, avatar (from dicebear.com or placeholder), bio, phone
+
+SERVICES (at least 15):
+- Cover all categories
+- Different price ranges (₱200-₱2000/hour)
+- Various durations
+- Different rating levels (3.5-5.0 stars)
+- Some active, some inactive
+- Each linked to a tutor user ID
+
+SESSIONS (at least 20):
+- Mix of upcoming, completed, cancelled
+- Different students and tutors
+- Various dates (past, today, future)
+- Each with corresponding payment record
+
+PAYMENTS (match sessions):
+- Completed, pending, failed, refunded statuses
+- Amounts calculated from session duration × service rate
+
+FEEDBACKS (at least 10):
+- Linked to completed sessions
+- Ratings 1-5 stars
+- Realistic comments
+
+NOTIFICATIONS (at least 5 per user):
+- Session confirmations
+- Payment notifications
+- New review alerts
+
+═══════════════════════════════════════════════════════════════════════════
+
+🎨 UI COMPONENT PATTERNS
+═══════════════════════════════════════════════════════════════════════════
+
+CARD COMPONENT:
+<div className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow border border-gray-100">
+  {/* Content */}
+</div>
+
+PRIMARY BUTTON:
+<button className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-lg transition-colors shadow-sm">
+  Button Text
+</button>
+
+SECONDARY BUTTON:
+<button className="bg-white hover:bg-emerald-50 text-emerald-600 border-2 border-emerald-600 px-6 py-3 rounded-lg transition-colors">
+  Button Text
+</button>
+
+INPUT FIELD:
+<input 
+  type="text"
+  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
+/>
+
+STATUS BADGE:
+<span className="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-sm font-medium">
+  Active
+</span>
+
+CATEGORY BADGE:
+<span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+  Technology
+</span>
+
+AVATAR:
+<div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-medium">
+  {initials}
+</div>
+
+RATING STARS:
+{[1,2,3,4,5].map(star => (
+  <Star 
+    key={star} 
+    className={`w-4 h-4 ${star <= rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} 
+  />
+))}
+
+═══════════════════════════════════════════════════════════════════════════
+
+🧭 NAVIGATION STRUCTURE
+═══════════════════════════════════════════════════════════════════════════
+
+Landing Page (not logged in)
+│
+├── Login → Check role
+│   ├── Student → Student Dashboard
+│   │   ├── Dashboard Home (DashboardHome)
+│   │   ├── Browse Services (FindTutors)
+│   │   │   └── Click service → BookingModal
+│   │   │       └── Book success → MySessions
+│   │   ├── My Sessions (MySessions)
+│   │   │   └── Leave Review → FeedbackModal
+│   │   ├── Messages (placeholder)
+│   │   ├── Notifications (Notifications)
+│   │   ├── Profile Settings (MyProfile)
+│   │   └── Payment History (PaymentHistory)
+│   │
+│   ├── Staff/Tutor → Student Dashboard (with tutor mode)
+│   │   ├── Dashboard Home (TutorDashboardHome)
+│   │   ├── Create Service → CreateServiceModal
+│   │   ├── My Services (MyServices)
+│   │   │   ├── Edit → CreateServiceModal (pre-filled)
+│   │   │   └── Delete → Confirmation dialog
+│   │   ├── Tutor Sessions (TutorSessions)
+│   │   ├── Earnings (Earnings)
+│   │   ├── Messages (placeholder)
+│   │   ├── Notifications (Notifications)
+│   │   ├── Profile Settings (MyProfile)
+│   │   └── Switch to Student View
+│   │
+│   └── Admin → Admin Dashboard
+│       ├── Overview (AdminOverview)
+│       ├── Users (AdminUsers)
+│       ├── Sessions (AdminSessions)
+│       └── Reports (AdminReports)
+│
+└── Register → Same as login flow
+
+TOP NAVIGATION (when logged in):
+- Left: Logo/App name, Back button (contextual)
+- Center: Current page title
+- Right: 
+  * Notifications icon with badge
+  * Messages icon with badge  
+  * User avatar dropdown:
+    - Profile Settings
+    - Switch View (if staff)
+    - Logout
+
+═══════════════════════════════════════════════════════════════════════════
+
+✅ CRITICAL REQUIREMENTS CHECKLIST
+═══════════════════════════════════════════════════════════════════════════
+
+MUST-HAVE FEATURES:
+□ Student can register/login successfully
+□ Tutor can register/login successfully
+□ Landing page has library background with dark overlay
+□ Student dashboard has subtle campus background (90% overlay)
+□ Tutor dashboard has subtle classroom background (90% overlay)
+□ All prices display with ₱ symbol (Philippine Peso)
+□ Browse services shows all available services
+□ Search and filters work in real-time
+□ Clicking service opens BookingModal
+□ Booking modal shows all service details in tabs
+□ Date picker only allows future dates
+□ Duration and time slot selectors work
+□ Total price calculates correctly (duration × rate in ₱)
+□ "Book Session" button validates all fields
+□ Successful booking shows confirmation toast
+□ "View My Sessions" button appears after booking
+□ Clicking "View My Sessions" navigates to MySessions
+□ New booking appears in "Upcoming" tab immediately
+□ Session cards show all details (tutor, date, time, price ₱)
+□ NO CANCEL BUTTON on session cards (requirement)
+□ Tutor can create new service via CreateServiceModal
+□ All service form fields validate properly
+□ Created service appears in "My Services" immediately
+□ Created service appears in "Browse Services" for students
+□ Tutor can edit existing services
+□ Tutor can toggle service active/inactive status
+□ Tutor can delete services with confirmation
+□ Earnings page calculates totals correctly (all in ₱)
+□ Profile settings allows editing all fields
+□ Profile changes save to localStorage
+□ Updated profile reflects across all components
+□ All data persists after page refresh
+□ Mock data populates on first load
+□ Student sessions tab shows correct bookings
+□ Tutor sessions tab shows correct student bookings
+□ Notifications display properly
+□ Admin dashboard shows all users and sessions
+□ Role-based access works (student/tutor/admin views)
+□ Responsive design works on mobile/tablet/desktop
+□ All forms have proper validation
+□ Success/error toasts appear for all actions
+□ Emerald/green theme consistent throughout
+
+BOOKING FLOW (CRITICAL):
+1. Student clicks service in FindTutors
+2. BookingModal opens with service details
+3. Student selects: Date, Duration, Time Slot
+4. Total price shows (₱)
+5. Click "Book Session"
+6. Validation passes
+7. Create Session + Payment objects
+8. Save to localStorage
+9. Show success toast with "View My Sessions" button
+10. Click button → Navigate to MySessions
+11. New booking visible in "Upcoming" tab
+12. NO Cancel button visible
+
+SERVICE CREATION FLOW (CRITICAL):
+1. Tutor clicks "Create Service"
+2. CreateServiceModal opens
+3. Fill all required fields
+4. Set rate (₱)
+5. Click "Publish Service"
+6. Validation passes
+7. Create Service object with unique ID
+8. Save to localStorage 'services'
+9. Show success toast
+10. Service appears in "My Services"
+11. Service appears in "Browse Services" for students
+
+PROFILE UPDATE FLOW (CRITICAL):
+1. User navigates to MyProfile
+2. Edit fields (name, bio, phone, etc.)
+3. Click "Save Changes"
+4. Validation passes
+5. Update localStorage 'currentUser' and 'users' array
+6. Show success toast
+7. Changes reflect immediately in header/avatar/everywhere
+
+═══════════════════════════════════════════════════════════════════════════
+
+🎨 STYLING SPECIFICATIONS
+═══════════════════════════════════════════════════════════════════════════
+
+EMERALD COLOR PALETTE:
+- emerald-50: #ecfdf5 (backgrounds)
+- emerald-100: #d1fae5 (light accents)
+- emerald-200: #a7f3d0 (borders)
+- emerald-600: #059669 (primary buttons)
+- emerald-700: #047857 (primary hover)
+- emerald-800: #065f46 (text on light bg)
+
+STATUS COLORS:
+- Scheduled/Upcoming: emerald-100/emerald-800
+- Completed: green-100/green-800
+- Cancelled: red-100/red-800
+- Pending: yellow-100/yellow-800
+- Active: emerald-100/emerald-800
+- Inactive: gray-100/gray-800
+
+BACKGROUND IMAGES:
+Landing page:
+- Unsplash search: "library books study"
+- Overlay: bg-black/50 (50% dark)
+- Text: white for maximum contrast
+
+Student dashboard:
+- Unsplash search: "university campus students"
+- Overlay: bg-white/90 (90% white)
+- Text: standard gray scale
+
+Tutor dashboard:
+- Unsplash search: "teacher classroom"
+- Overlay: bg-white/90 (90% white)
+- Text: standard gray scale
+
+RESPONSIVE BREAKPOINTS:
+- Mobile: < 640px (1 column)
+- Tablet: 640px-1024px (2 columns)
+- Desktop: > 1024px (3 columns)
+
+SPACING:
+- Section padding: p-6 or p-8
+- Card padding: p-4 or p-6
+- Gap between items: gap-4 or gap-6
+- Margin between sections: mb-6 or mb-8
+
+SHADOWS:
+- Cards: shadow-md
+- Cards hover: shadow-lg
+- Modals: shadow-xl
+- Dropdown: shadow-lg
+
+ROUNDED CORNERS:
+- Buttons: rounded-lg
+- Cards: rounded-lg
+- Badges: rounded-full
+- Inputs: rounded-lg
+- Modals: rounded-xl
+
+═══════════════════════════════════════════════════════════════════════════
+
+📝 ADDITIONAL IMPLEMENTATION NOTES
+═══════════════════════════════════════════════════════════════════════════
+
+UTILITY FUNCTIONS (lib/utils.ts):
+- cn(): Class name merger (clsx + tailwind-merge)
+- formatDate(): Format ISO date to readable format
+- formatTime(): Format time to 12-hour format
+- formatCurrency(): Format number to ₱ format with commas
+- calculateDuration(): Calculate hours between times
+- generateId(): Generate unique IDs for objects
+
+CONTEXT PROVIDER (context/AppContext.tsx):
+- Global state for services, sessions, users, notifications
+- Functions to add/update/delete items
+- Persist changes to localStorage
+- Provide to all components via React Context
+
+TOAST NOTIFICATIONS (sonner):
+- Success: Green with checkmark icon
+- Error: Red with X icon
+- Info: Blue with info icon
+- Warning: Yellow with warning icon
+- Auto-dismiss after 4 seconds
+
+IMAGE HANDLING:
+- Use ImageWithFallback component for user uploads
+- Use Unsplash API for service category images
+- Use dicebear.com for avatar placeholders
+- Lazy load images for performance
+
+DATE/TIME:
+- Use native JavaScript Date object
+- Format consistently: "Jan 15, 2025"
+- Time format: "10:00 AM"
+- Relative time: "2 days from now" using date-fns or custom
+
+VALIDATION:
+- Required field validation
+- Email format validation
+- Password minimum 6 characters
+- Password confirmation matching
+- Rate must be positive number
+- Date must be in future
+- Clear error messages
+
+ACCESSIBILITY:
+- Semantic HTML (header, main, section, article)
+- ARIA labels for icons and buttons
+- Keyboard navigation support
+- Focus visible states
+- Color contrast compliance (WCAG AA)
+- Alt text for images
+
+PERFORMANCE:
+- Lazy load heavy components
+- Memoize expensive calculations
+- Debounce search inputs (300ms)
+- Optimize re-renders with React.memo
+- Use virtual scrolling for long lists (optional)
+
+ERROR HANDLING:
+- Try-catch blocks for localStorage operations
+- Fallback UI for missing data
+- Error boundaries for component errors
+- User-friendly error messages
+
+TESTING DATA:
+Create realistic mock data with:
+- Diverse names from different cultures
+- Realistic email addresses
+- Professional bios and descriptions
+- Varied pricing (₱200-₱2000/hour)
+- Different availability schedules
+- Mix of ratings (3.5-5.0 stars)
+- Recent and upcoming dates
+
+═══════════════════════════════════════════════════════════════════════════
+
+🚀 IMPLEMENTATION INSTRUCTIONS
+═══════════════════════════════════════════════════════════════════════════
+
+Please create this complete Peer-to-Peer Tutoring & Skill Sharing System with:
+
+1. ALL components listed in the file structure
+2. ALL features and functionalities described above
+3. Complete persistent state management using localStorage
+4. Comprehensive mock data for realistic testing
+5. Emerald/green color scheme throughout
+6. Philippine Peso (₱) currency format everywhere
+7. Background images as specified with proper overlays
+8. Fully functional booking flow (service → modal → booking → sessions)
+9. Fully functional service creation (form → save → appears everywhere)
+10. Fully functional profile editing (edit → save → reflects everywhere)
+11. NO cancel button on session cards
+12. Responsive design for mobile/tablet/desktop
+13. All UI components from shadcn/ui library
+14. Toast notifications for all actions
+15. Form validation throughout
+16. Professional, modern, clean design
+
+The system should be 100% functional with all features working exactly as specified, with proper data persistence, and a polished user experience.
